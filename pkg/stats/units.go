@@ -20,6 +20,7 @@ var units = map[string]string{
 	"pids/count":      "count", "pids/fds": "count", "restarts/count": "count",
 	"health/ok":      "flag",
 	"alert/cpu_high": "percent", "alert/mem_high": "percent",
+	"gpu/load": "percent", "gpu/memory": "percent", "gpu/temperature": "celsius",
 }
 
 // Unit returns the unit of a series; the ":suffix" of name (interface, disk, mount) is ignored.
