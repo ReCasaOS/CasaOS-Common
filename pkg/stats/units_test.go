@@ -20,7 +20,8 @@ func TestSplitKey(t *testing.T) {
 
 func TestUnit(t *testing.T) {
 	for unit, keys := range map[string][][2]string{
-		"percent":            {{"cpu", "user"}, {"cpu", "system"}, {"cpu", "iowait"}, {"cpu", "throttled"}, {"cpu", "total"}, {"fs", "free_percent:/"}, {"alert", "cpu_high"}, {"alert", "mem_high"}},
+		"percent":            {{"cpu", "user"}, {"cpu", "system"}, {"cpu", "iowait"}, {"cpu", "throttled"}, {"cpu", "total"}, {"fs", "free_percent:/"}, {"alert", "cpu_high"}, {"alert", "mem_high"}, {"gpu", "load:0"}, {"gpu", "memory:1"}},
+		"celsius":            {{"gpu", "temperature:0"}},
 		"count":              {{"cpu", "vcpus"}, {"pids", "count"}, {"pids", "fds"}, {"restarts", "count"}},
 		"bytes":              {{"memory", "rss"}, {"memory", "cache"}, {"memory", "swap"}, {"memory", "limit"}, {"memory", "assigned"}, {"memory", "used"}},
 		"bytes_per_second":   {{"network", "rx:eth0"}, {"network", "tx:eth0"}, {"disk", "read"}, {"disk", "write"}, {"disk", "read:vda"}},
