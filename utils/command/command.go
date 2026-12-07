@@ -66,7 +66,8 @@ const (
 // each with the interpreter of its shebang line (/bin/sh without one) and for
 // at most ScriptTimeout. Every run is logged with its output. A failing script
 // does not stop the next ones; the failures come back joined. A missing
-// directory is not an error.
+// directory is not an error. Names starting with a dot are skipped: they are
+// hidden files, such as the ._ side files macOS leaves next to copied files.
 //
 // A script that starts a daemon must redirect the daemon's output: once the
 // script has exited, its pipes are closed after a short delay, and a daemon
@@ -84,6 +85,9 @@ func ExecuteScripts(scriptDirectory string) error {
 
 	var failures []error
 	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
 		path := filepath.Join(scriptDirectory, entry.Name())
 		info, err := os.Stat(path)
 		if err != nil {
