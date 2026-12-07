@@ -189,6 +189,21 @@ func TestEachScriptRunsWithItsOwnInterpreter(t *testing.T) {
 	}
 }
 
+func TestDotFilesAreNotRun(t *testing.T) {
+	results, err := runScripts(t, map[string]string{
+		// what macOS leaves next to a copied file: binary, not a script
+		"._10-real.sh": "\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X",
+		".hidden.sh":   "#!/bin/sh\nexit 1\n",
+		"10-real.sh":   "#!/bin/sh\necho real\n",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 1 || results[0].name != "10-real.sh" {
+		t.Fatalf("only 10-real.sh must run, got %+v", results)
+	}
+}
+
 func TestAFailingScriptDoesNotStopTheNextOnes(t *testing.T) {
 	results, err := runScripts(t, map[string]string{
 		"10-fails.sh": "#!/bin/sh\necho broken >&2\nexit 3\n",
