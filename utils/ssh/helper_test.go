@@ -2,9 +2,14 @@ package ssh
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/gorilla/websocket"
 )
 
 // The shell's output reaches the browser in text frames, which must be whole UTF-8:
@@ -66,5 +71,51 @@ func TestTakeWhileTheShellWrites(t *testing.T) {
 	got.Write(w.take())
 	if !bytes.Equal(got.Bytes(), want) {
 		t.Fatalf("frames lost or changed bytes: got %d bytes, want %d", got.Len(), len(want))
+	}
+}
+
+// What the browser gets: a frame of the shell's output, cut inside a character, is no UTF-8 and fails its socket.
+func TestFlushSendsWholeUTF8(t *testing.T) {
+	frames := make(chan []byte, 4)
+	srv := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		c, err := (&websocket.Upgrader{}).Upgrade(rw, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		for {
+			_, p, err := c.ReadMessage()
+			if err != nil {
+				return
+			}
+			frames <- p
+		}
+	}))
+	defer srv.Close()
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	w := new(wsBufferWriter)
+	box := []byte("ab┐")
+	w.Write(box[:3])
+	if err := flushComboOutput(w, ws); err != nil {
+		t.Fatal(err)
+	}
+	w.Write(box[3:])
+	if err := flushComboOutput(w, ws); err != nil {
+		t.Fatal(err)
+	}
+	var got []byte
+	for i := 0; i < 2; i++ {
+		frame := <-frames
+		if !utf8.Valid(frame) {
+			t.Fatalf("frame %d is no UTF-8: %q", i+1, frame)
+		}
+		got = append(got, frame...)
+	}
+	if string(got) != "ab┐" {
+		t.Fatalf("got %q, want %q", got, "ab┐")
 	}
 }
