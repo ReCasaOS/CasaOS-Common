@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gorilla/websocket"
 	"github.com/sirupsen/logrus"
@@ -88,6 +90,27 @@ func (w *wsBufferWriter) Write(p []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.buffer.Write(p)
+}
+
+// take empties the buffer, under the lock the ssh session writes with. What it returns is whole UTF-8, as a
+// browser wants in a text frame (it fails the socket otherwise, CasaOS#318): a character the read cut in two
+// waits for the next call, and bytes that are no UTF-8 become U+FFFD.
+func (w *wsBufferWriter) take() []byte {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	b := w.buffer.Bytes()
+	cut := len(b)
+	for i := len(b) - 1; i >= 0 && i > len(b)-utf8.UTFMax; i-- {
+		if utf8.RuneStart(b[i]) {
+			if !utf8.FullRune(b[i:]) {
+				cut = i
+			}
+			break
+		}
+	}
+	out := []byte(strings.ToValidUTF8(string(b[:cut]), "\uFFFD"))
+	w.buffer.Next(cut)
+	return out
 }
 
 func (s *SshConn) Close() {
@@ -273,12 +296,8 @@ func (ssConn *SshConn) SendComboOutput(wsConn *websocket.Conn, exitCh chan bool)
 }
 
 func flushComboOutput(w *wsBufferWriter, wsConn *websocket.Conn) error {
-	if w.buffer.Len() != 0 {
-		err := wsConn.WriteMessage(websocket.TextMessage, w.buffer.Bytes())
-		if err != nil {
-			return err
-		}
-		w.buffer.Reset()
+	if out := w.take(); len(out) != 0 {
+		return wsConn.WriteMessage(websocket.TextMessage, out)
 	}
 	return nil
 }
