@@ -7,4 +7,5 @@ const (
 	DefaultFilePath     = "/var/lib/casaos/files"
 	DefaultLogPath      = "/var/log/casaos"
 	DefaultRuntimePath  = "/var/run/casaos"
+	DefaultAppDataPath  = "/DATA/AppData"
 )
