@@ -51,6 +51,10 @@ type Service struct {
 }
 
 func ListServices(pattern string, wait ...time.Duration) ([]Service, error) {
+	if !booted() {
+		return listServicesCompat(pattern, wait)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -101,6 +105,10 @@ func ListServices(pattern string, wait ...time.Duration) ([]Service, error) {
 }
 
 func IsServiceEnabled(name string, wait ...time.Duration) (bool, error) {
+	if !booted() {
+		return says("enabled", wait, "is-enabled", name)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -130,6 +138,10 @@ func IsServiceEnabled(name string, wait ...time.Duration) (bool, error) {
 }
 
 func IsServiceRunning(name string, wait ...time.Duration) (bool, error) {
+	if !booted() {
+		return says("active", wait, "is-active", name)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -155,6 +167,10 @@ func IsServiceRunning(name string, wait ...time.Duration) (bool, error) {
 }
 
 func EnableService(nameOrPath string, wait ...time.Duration) error {
+	if !booted() {
+		return run(wait, "enable", "--now", nameOrPath)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -192,6 +208,10 @@ func EnableService(nameOrPath string, wait ...time.Duration) error {
 }
 
 func DisableService(name string, wait ...time.Duration) error {
+	if !booted() {
+		return run(wait, "disable", "--now", name)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -227,6 +247,10 @@ func DisableService(name string, wait ...time.Duration) error {
 }
 
 func StartService(name string, wait ...time.Duration) error {
+	if !booted() {
+		return run(wait, "start", name)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -263,6 +287,10 @@ func StartService(name string, wait ...time.Duration) error {
 }
 
 func StopService(name string, wait ...time.Duration) error {
+	if !booted() {
+		return run(wait, "stop", name)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -299,6 +327,10 @@ func StopService(name string, wait ...time.Duration) error {
 }
 
 func RestartService(name string, force bool, wait ...time.Duration) error {
+	if !booted() {
+		return run(wait, "restart", name)
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
@@ -345,6 +377,10 @@ func RestartService(name string, force bool, wait ...time.Duration) error {
 }
 
 func ReloadDaemon(wait ...time.Duration) error {
+	if !booted() {
+		return run(wait, "daemon-reload")
+	}
+
 	timeout := 30 * time.Second
 	if len(wait) > 0 {
 		timeout = wait[0]
